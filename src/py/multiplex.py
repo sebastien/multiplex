@@ -18,6 +18,7 @@ import json
 import os
 import re
 import select
+import shlex
 import shutil
 import signal
 import subprocess  # nosec: B404
@@ -414,7 +415,7 @@ def _write_stdout(data: bytes) -> None:
 
 def _now() -> datetime.datetime:
 	"""Returns the current local time as a timezone-aware datetime."""
-	return datetime.datetime.now(datetime.timezone.utc).astimezone()
+	return datetime.datetime.now(datetime.UTC).astimezone()
 
 
 class Formatter:
@@ -566,26 +567,7 @@ def strip_ansi(data: str) -> str:
 
 def split_args(command: str) -> Iterable[str]:
 	"""Splits shell-like `command` text while preserving quoted arguments."""
-	delimiter: str = " "
-	SPACE = " "
-	ESC = "\\"
-	o: int = 0
-	p: str = ""
-	n: int = len(command)
-	for i in range(n):
-		c = command[i]
-		if c == delimiter and p != ESC:
-			if o != i:
-				yield command[o:i]
-			if c != SPACE:
-				delimiter = " "
-			o = i + 1
-		elif delimiter == SPACE and c in "'\"":
-			delimiter = c
-			o = i + 1
-		p = c
-	if o != n:
-		yield command[o:]
+	return shlex.split(command)
 
 
 def _parse_sources(text: str, sigil: str) -> list[tuple[str, int]]:
